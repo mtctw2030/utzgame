@@ -1,15 +1,51 @@
 <!doctype html>
+<!--
+  ============================================================
+  五子棋原型（單一檔案版）
+  ============================================================
+  這支 index.html 就是完整遊戲，不需要其他程式檔、圖片或音檔，
+  直接用瀏覽器開啟就能玩，之後打包上 Facebook Instant Games
+  也是以這支檔案為主。
+
+  檔案由三大部分組成，建議依序閱讀：
+    一、樣式區（style）：：頁面配色、版面、棋盤外框、按鈕與提示牌。
+    二、畫面區（body）：：標題、戰績、棋盤、控制面板、規則與棋譜。
+    三、程式區（script）：：落子規則、勝負判斷、活三／死四偵測、
+                       電腦 AI、合成音效、滑鼠／觸控／鍵盤輸入。
+
+  玩法：15 路棋盤，黑棋先行，雙方輪流點交叉點落子，
+        先在橫、直、斜任一方向連成五子者勝。
+  模式：人機對戰（簡單／普通／困難，可選執黑先手或執白後手）、
+        雙人對戰；另有悔棋、重新開始、音效開關、戰績與棋譜。
+
+  閱讀約定：
+    - 畫面文字與註釋一律使用繁體中文。
+    - 變數與函式名稱保留英文，是程式界慣例，也避免改名時漏改；
+      每個重要名稱旁邊都有中文註釋說明它的意思。
+    - 棋盤座標 r 代表列（row，0 在最上面）、c 代表行（column，
+      0 在最左邊）；棋譜則換算成 A～O 加 15～1，例如天元是 H8。
+  ============================================================
+-->
 <html lang="zh-Hant">
   <head>
+    <!-- 網頁基本設定：編碼、手機版面寬度、深淺色模式 -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>五子棋原型</title>
+    <!-- 字型：思源黑體用於內文與按鈕，思源宋體用於標題與提示牌 -->
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet" />
     <style>
+      /* ==========================================================
+         樣式區
+         配色集中定義成變數（--開頭），深色模式只要換一組變數值，
+         下面的版面規則就不必重寫。
+         ========================================================== */
+      /* 淺色模式配色：背景、面板、文字、邊線、朱紅強調色、陰影 */
       :root {
         color-scheme: light dark;
         --bg: #e6ede7;
@@ -26,6 +62,7 @@
         --shadow: 0 18px 44px rgba(28, 52, 38, 0.18);
         --radius: 18px;
       }
+      /* 深色模式：跟隨系統設定，自動換成深綠底、淺色字 */
       @media (prefers-color-scheme: dark) {
         :root {
           --bg: #101b16;
@@ -40,8 +77,10 @@
           --shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
         }
       }
+      /* 所有元素寬高都包含邊框與內距，排版比較好算 */
       * { box-sizing: border-box; }
       html { -webkit-text-size-adjust: 100%; }
+      /* 頁面本體：字型、底色漸層；底部預留手機安全區，避免被系統列遮住 */
       body {
         margin: 0;
         font-family: "Noto Sans TC", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
@@ -51,6 +90,7 @@
           var(--bg);
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
       }
+      /* 按鈕最小高度 2.75rem，手指比較好點 */
       button { font: inherit; cursor: pointer; min-height: 2.75rem; }
       button:focus-visible, summary:focus-visible, .board-wrap:focus-visible {
         outline: 3px solid var(--focus);
@@ -62,7 +102,7 @@
         padding: clamp(16px, 3.5vw, 36px) clamp(14px, 3.5vw, 32px) 40px;
       }
 
-      /* ---------- header ---------- */
+      /* ---------- 頁首：標題印章與戰績 ---------- */
       header {
         display: flex;
         align-items: flex-end;
@@ -72,6 +112,7 @@
         margin-bottom: clamp(14px, 2.5vw, 24px);
       }
       .title-block { display: flex; align-items: center; gap: 14px; }
+      /* 左上角朱紅印章，寫「五子棋」三字，微微傾斜模仿蓋章 */
       .seal {
         flex: none;
         width: 52px; height: 52px;
@@ -99,6 +140,7 @@
         line-height: 1.1;
       }
       .subtitle { margin: 4px 0 0; color: var(--ink-soft); font-size: 14px; }
+      /* 右上角戰績：黑勝／白勝／和棋三個小膠囊 */
       .scoreboard {
         display: flex;
         gap: 8px;
@@ -114,6 +156,7 @@
         font-weight: 500;
       }
       .score-chip b { font-size: 17px; font-variant-numeric: tabular-nums; }
+      /* 小棋子圖示：黑、白、和棋（半黑半白）共用外形，靠漸層分顏色 */
       .mini-stone {
         width: 18px; height: 18px; border-radius: 50%; flex: none;
         box-shadow: inset -2px -3px 5px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.3);
@@ -122,7 +165,7 @@
       .mini-stone.white { background: radial-gradient(circle at 35% 30%, #ffffff, #cfd4cf 75%); border: 1px solid #b9c0b9; }
       .mini-stone.draw { background: linear-gradient(90deg, #222 50%, #f2f2f2 50%); border: 1px solid #b9c0b9; }
 
-      /* ---------- layout ---------- */
+      /* ---------- 版面：左棋盤、右面板，窄螢幕改上下排列 ---------- */
       .layout {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 320px;
@@ -133,7 +176,8 @@
         .layout { grid-template-columns: minmax(0, 1fr); }
       }
 
-      /* ---------- board ---------- */
+      /* ---------- 棋盤區 ---------- */
+      /* 深色木框，包住裡面用 canvas 畫的淺色棋盤面 */
       .board-card {
         background: linear-gradient(160deg, #8a5a33, #6e4525);
         border-radius: calc(var(--radius) + 6px);
@@ -147,12 +191,14 @@
         touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
       }
+      /* 棋盤本體是一張正方形畫布，格線與棋子都由程式畫上去 */
       canvas#board {
         display: block;
         width: 100%;
         aspect-ratio: 1 / 1;
         cursor: pointer;
       }
+      /* 獲勝橫幅：平常隱藏，終局時浮現在棋盤下方，含「再來一局」 */
       .win-banner {
         position: absolute;
         inset: auto 12px 12px 12px;
@@ -188,7 +234,7 @@
         button:active:not(:disabled) { transform: none; }
       }
 
-      /* 活三 / 死四提示牌 */
+      /* 活三／死四提示牌：浮在棋盤上方，活三橘框、死四紅框 */
       .threat-toast {
         position: absolute;
         top: 12px; left: 50%;
@@ -219,7 +265,7 @@
         .threat-toast { transition: none; }
       }
 
-      /* ---------- panel ---------- */
+      /* ---------- 右側控制面板 ---------- */
       .panel {
         background: var(--surface);
         border: 1px solid var(--line);
@@ -228,6 +274,7 @@
         display: grid;
         gap: 18px;
       }
+      /* 狀態列：目前輪到誰、第幾手、電腦是否思考中 */
       .status {
         display: flex; align-items: center; gap: 12px;
         background: var(--surface-2);
@@ -250,6 +297,7 @@
 
       .field { display: grid; gap: 8px; }
       .field > .field-label { font-size: 13px; font-weight: 700; color: var(--ink-soft); letter-spacing: .04em; }
+      /* 分段選擇器：對戰模式、電腦強度、執黑／執白都用這種按鈕組 */
       .segmented {
         display: grid;
         grid-auto-flow: column;
@@ -279,6 +327,7 @@
       .segmented button:disabled { opacity: .38; cursor: not-allowed; }
       .field.disabled .field-label { opacity: .45; }
 
+      /* 操作按鈕：重新開始佔整列，悔棋與音效開關各佔一半 */
       .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
       .btn {
         border-radius: 12px;
@@ -295,6 +344,7 @@
       .btn.primary:hover { filter: brightness(1.08); background: var(--accent); }
       .btn svg { width: 17px; height: 17px; flex: none; }
 
+      /* 棋譜：可展開收合，黑白兩欄並排，太長時在框內捲動 */
       details.record {
         border-top: 1px solid var(--line);
         padding-top: 12px;
@@ -322,6 +372,7 @@
       .record-list .empty { grid-column: 1 / -1; }
       .record-list b { color: var(--ink); font-weight: 600; }
 
+      /* 音效試聽：落子按下／活三／死四三個試聽按鈕 */
       .sound-legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
       .sound-legend button {
         border: 1px solid var(--line);
@@ -336,10 +387,11 @@
       .sound-legend button:hover { background: var(--accent-soft); }
       .sound-note { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--ink-soft); }
 
+      /* 規則說明小字 */
       .rules { font-size: 13.5px; line-height: 1.75; color: var(--ink-soft); margin: 0; }
       .rules b { color: var(--ink); }
 
-      /* ---------- footer note ---------- */
+      /* ---------- 頁尾：上架 Facebook 的下一步 ---------- */
       .next-steps {
         margin-top: clamp(18px, 3vw, 28px);
         background: var(--surface);
@@ -368,6 +420,7 @@
         padding: 1px 6px;
         color: var(--ink);
       }
+      /* 只給螢幕閱讀器讀、畫面上看不到的輔助文字 */
       .sr-only {
         position: absolute; width: 1px; height: 1px;
         clip-path: inset(50%); overflow: hidden; white-space: nowrap;
@@ -375,7 +428,9 @@
     </style>
   </head>
   <body>
+    <!-- ================= 畫面區 ================= -->
     <div class="page">
+      <!-- 頁首：印章、標題、副標題與戰績 -->
       <header>
         <div class="title-block">
           <div class="seal" aria-hidden="true">五子<br />棋</div>
@@ -384,6 +439,7 @@
             <p class="subtitle">原型版 · 先在這裡試玩，之後再打包上 Facebook Instant Games</p>
           </div>
         </div>
+        <!-- 戰績數字由程式即時更新，id 是程式抓取用的名字 -->
         <div class="scoreboard" aria-label="戰績">
           <span class="score-chip"><span class="mini-stone black" aria-hidden="true"></span>黑勝 <b id="score-black">0</b></span>
           <span class="score-chip"><span class="mini-stone white" aria-hidden="true"></span>白勝 <b id="score-white">0</b></span>
@@ -391,15 +447,20 @@
         </div>
       </header>
 
+      <!-- 主版面：左邊棋盤、右邊控制面板 -->
       <div class="layout">
+        <!-- 棋盤區：畫布負責繪圖，提示牌與獲勝橫幅疊在畫布上 -->
         <section class="board-card" aria-label="棋盤">
           <div class="board-wrap" id="board-wrap" tabindex="0"
                aria-label="15 路五子棋棋盤。點按交叉點落子；也可以用方向鍵移動游標、Enter 落子。">
+            <!-- 棋盤畫布：格線、星位、座標、棋子、圈示都畫在這裡 -->
             <canvas id="board"></canvas>
+            <!-- 活三／死四提示牌：文字由程式填入，短暫顯示後自動消失 -->
             <div class="threat-toast" id="threat-toast" role="status" aria-live="polite">
               <span class="threat-title" id="threat-title"></span>
               <span class="threat-sub" id="threat-sub"></span>
             </div>
+            <!-- 獲勝橫幅：終局才顯示 -->
             <div class="win-banner" id="win-banner">
               <div>
                 <div class="win-text" id="win-text">黑棋獲勝</div>
@@ -410,7 +471,9 @@
           </div>
         </section>
 
+        <!-- 控制面板：狀態、模式設定、操作按鈕、試聽、規則、棋譜 -->
         <aside class="panel" aria-label="對局設定">
+          <!-- 狀態列：小棋子表示目前回合，文字說明第幾手 -->
           <div class="status">
             <span class="mini-stone black" id="status-stone" aria-hidden="true"></span>
             <div>
@@ -419,6 +482,7 @@
             </div>
           </div>
 
+          <!-- 對戰模式：data-value 是程式內部代號，ai=人機、pvp=雙人 -->
           <div class="field">
             <span class="field-label" id="label-mode">對戰模式</span>
             <div class="segmented" role="group" aria-labelledby="label-mode" id="seg-mode">
@@ -427,6 +491,7 @@
             </div>
           </div>
 
+          <!-- 電腦強度：easy=簡單、normal=普通、hard=困難；雙人模式時停用 -->
           <div class="field" id="field-difficulty">
             <span class="field-label" id="label-difficulty">電腦強度</span>
             <div class="segmented" role="group" aria-labelledby="label-difficulty" id="seg-difficulty">
@@ -436,6 +501,7 @@
             </div>
           </div>
 
+          <!-- 執棋選擇：black=黑棋先手、white=白棋後手；雙人模式時停用 -->
           <div class="field" id="field-side">
             <span class="field-label" id="label-side">你執哪一邊</span>
             <div class="segmented" role="group" aria-labelledby="label-side" id="seg-side">
@@ -444,6 +510,7 @@
             </div>
           </div>
 
+          <!-- 操作按鈕：重新開始、悔棋、音效開關 -->
           <div class="actions">
             <button type="button" class="btn primary" id="btn-restart">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
@@ -459,6 +526,7 @@
             </button>
           </div>
 
+          <!-- 音效試聽：data-sound 對應程式裡的音效種類 -->
           <div class="field">
             <span class="field-label" id="label-sound-legend">音效提示（點按試聽）</span>
             <div class="sound-legend" role="group" aria-labelledby="label-sound-legend">
@@ -469,8 +537,10 @@
             <p class="sound-note">落子、按按鈕都有聲音；形成活三會響上揚提示音、死四會響警示音，棋盤上也會圈出棋形，紅圈是必須擋住的那一點。</p>
           </div>
 
+          <!-- 規則與活三、死四的定義 -->
           <p class="rules"><b>規則：</b>黑棋先行，雙方輪流在交叉點落子，先在橫、直、斜任一方向連成五子者勝。紅點是最後一手，獲勝的五子會連成一線標示。<b>活三</b>是下一步能成活四的三，<b>死四</b>（沖四）是只差一子連五、對方非擋不可的四。</p>
 
+          <!-- 棋譜：點標題展開，內容由程式依落子順序產生 -->
           <details class="record">
             <summary>棋譜</summary>
             <ol class="record-list" id="record-list">
@@ -480,6 +550,7 @@
         </aside>
       </div>
 
+      <!-- 頁尾說明：之後打包上 Facebook Instant Games 的步驟 -->
       <section class="next-steps" aria-label="上架 Facebook 的下一步">
         <h2>之後上架 Facebook 的下一步</h2>
         <ol>
@@ -491,39 +562,50 @@
     </div>
 
     <script>
+      /* ==========================================================
+         程式區
+         整段包在立即執行函式裡，變數不會污染全域；
+         "use strict" 是嚴格模式，寫錯變數名會直接報錯，比較好抓蟲。
+         ========================================================== */
       (function () {
         "use strict";
 
-        var N = 15;              // 15 路棋盤
-        var EMPTY = 0, BLACK = 1, WHITE = 2;
+        /* ---------- 基本常數 ---------- */
+        var N = 15;              // 棋盤路數：15×15 個交叉點
+        var EMPTY = 0, BLACK = 1, WHITE = 2; // 格子內容：空、黑子、白子
+        // 四個連線方向：橫、直、右下斜、右上斜（每組是列、行的增量）
         var DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
-        var COLS = "ABCDEFGHIJKLMNO";
+        var COLS = "ABCDEFGHIJKLMNO"; // 棋譜用的行座標字母，左到右 A～O
 
+        /* ---------- 遊戲狀態：所有會變的資料都集中在這裡 ----------
+           畫面與棋盤都只是把 state 畫出來，改狀態後呼叫
+           updateUI() 與 draw() 就能同步顯示。 */
         var state = {
-          mode: "ai",            // ai | pvp
-          difficulty: "normal",  // easy | normal | hard
-          humanSide: BLACK,
-          board: [],
-          turn: BLACK,
-          history: [],           // {r, c, color}
-          over: false,
-          winner: EMPTY,
-          winLine: null,
-          aiThinking: false,
-          sound: true,
-          score: { black: 0, white: 0, draw: 0 },
-          hover: null,           // {r, c}
-          cursor: { r: 7, c: 7 },
-          cursorVisible: false,
-          lastPlacedAt: 0,
-          lastThreat: null,      // 最近一手形成的活三 / 死四等棋形
-          threatMarks: [],       // 要圈出的棋子 {r, c, kind}
-          threatPoints: [],      // 要標示的關鍵空點 {r, c, kind}
-          threatAt: 0,
-          animToken: 0
+          mode: "ai",            // 對戰模式："ai" 人機、"pvp" 雙人
+          difficulty: "normal",  // 電腦強度："easy" 簡單、"normal" 普通、"hard" 困難
+          humanSide: BLACK,      // 人機模式玩家執哪一邊（BLACK 黑或 WHITE 白）
+          board: [],             // 棋盤二維陣列，board[列][行] 存 EMPTY／BLACK／WHITE
+          turn: BLACK,           // 目前輪到誰，黑棋先行
+          history: [],           // 落子紀錄（棋譜與悔棋都靠它），每筆 {r 列, c 行, color 顏色}
+          over: false,           // 對局是否結束
+          winner: EMPTY,         // 勝者顏色；和棋或未結束時是 EMPTY
+          winLine: null,         // 獲勝的五子座標，畫紅線用
+          aiThinking: false,     // 電腦思考中（這段時間玩家不能落子）
+          sound: true,           // 音效開關
+          score: { black: 0, white: 0, draw: 0 }, // 累計戰績：黑勝、白勝、和棋
+          hover: null,           // 滑鼠懸停的交叉點 {r, c}，畫半透明預覽子
+          cursor: { r: 7, c: 7 },// 鍵盤游標位置，預設在天元（正中央）
+          cursorVisible: false,  // 是否顯示鍵盤游標（按方向鍵後才出現）
+          lastPlacedAt: 0,       // 最後一手的落子時間，算放大動畫與波紋用
+          lastThreat: null,      // 最近一手形成的活三／死四等棋形
+          threatMarks: [],       // 要圈出的棋子 {r, c, kind 棋形種類}
+          threatPoints: [],      // 要標示的關鍵空點 {r, c, kind}，死四的紅圈就是它
+          threatAt: 0,           // 棋形提示出現的時間，算閃爍動畫用
+          animToken: 0           // 動畫編號：新動畫開始時舊的自動停，避免重疊
         };
 
-        var canvas = document.getElementById("board");
+        /* ---------- 抓取畫面元素：之後更新文字、綁按鈕都用這些 ---------- */
+        var canvas = document.getElementById("board"); // 棋盤畫布
         var ctx = canvas.getContext("2d");
         var wrap = document.getElementById("board-wrap");
         var statusMain = document.getElementById("status-main");
@@ -538,10 +620,14 @@
         var threatSub = document.getElementById("threat-sub");
         var threatTimer = null;
         var recordList = document.getElementById("record-list");
+        // 使用者若在系統設定「減少動態效果」，就關掉落子動畫與波紋
         var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-        /* ---------------- 棋盤幾何 ---------------- */
-        var view = { size: 0, pad: 0, cell: 0 };
+        /* ---------------- 棋盤幾何 ----------------
+           把「第幾列第幾行」換算成畫布上的像素座標，
+           也把滑鼠／手指點的位置換算回最近的交叉點。 */
+        var view = { size: 0, pad: 0, cell: 0 }; // 畫布邊長、邊距、每格寬度（像素）
+        // 視窗大小改變時重算尺寸；乘上裝置像素比，高解析螢幕才不會糊
         function resize() {
           var w = wrap.clientWidth;
           if (!w) return;
@@ -554,9 +640,11 @@
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           draw();
         }
+        // 交叉點（列 r、行 c）在畫布上的像素座標
         function xy(r, c) {
           return { x: view.pad + c * view.cell, y: view.pad + r * view.cell };
         }
+        // 像素座標換算成最近的交叉點；點太遠（超過半格）視為沒點到，回傳 null
         function nearest(px, py) {
           var c = Math.round((px - view.pad) / view.cell);
           var r = Math.round((py - view.pad) / view.cell);
@@ -567,7 +655,10 @@
           return { r: r, c: c };
         }
 
-        /* ---------------- 繪圖 ---------------- */
+        /* ---------------- 繪圖 ----------------
+           每畫一次就把整個棋盤重畫：木紋、格線、星位、座標、
+           預覽子、棋子、最後一手、波紋、棋形圈示、獲勝紅線。
+           資料只看 state，所以狀態對了畫面就不會錯。 */
         function draw() {
           var size = view.size, pad = view.pad, cell = view.cell;
           if (!size) return;
@@ -633,7 +724,7 @@
             ctx.fillText(String(N - ci), pad * 0.42, left.y);
           }
 
-          // 懸停 / 鍵盤游標預覽
+          // 懸停／鍵盤游標預覽：半透明棋子提示「下在這裡」
           var preview = null;
           if (!state.over && !state.aiThinking && isHumanTurn()) {
             if (state.cursorVisible) preview = state.cursor;
@@ -656,7 +747,7 @@
             });
           }
 
-          // 棋子
+          // 所有棋子；最後一手有由小變大的落子動畫
           var now = performance.now();
           var last = state.history[state.history.length - 1];
           for (var r = 0; r < N; r++) {
@@ -672,7 +763,7 @@
             }
           }
 
-          // 最後一手標記
+          // 最後一手標記：棋子中央的紅點
           if (last && !state.over) {
             var lp = xy(last.r, last.c);
             ctx.fillStyle = "#c8402a";
@@ -681,7 +772,7 @@
             ctx.fill();
           }
 
-          // 落子按下的波紋
+          // 落子按下的波紋：落子瞬間向外擴散的紅圈，約 0.38 秒消失
           if (last && !reduceMotion) {
             var rippleAge = now - state.lastPlacedAt;
             if (rippleAge >= 0 && rippleAge < 380) {
@@ -698,7 +789,8 @@
             }
           }
 
-          // 活三 / 死四棋形圈示
+          // 活三／死四棋形圈示：圈住棋形本身，關鍵空點另標一圈
+          // 活三用橘色虛線圈，死四用紅色實線圈（必須擋的那一點）
           if (!state.over && state.threatMarks.length) {
             var pulse = reduceMotion ? 0 : Math.sin(now / 150) * 0.5 + 0.5;
             var fresh = now - state.threatAt < 1800;
@@ -733,7 +825,7 @@
             });
           }
 
-          // 獲勝連線
+          // 獲勝連線：紅線穿過連成的五子，每子再加一圈
           if (state.winLine && state.winLine.length >= 2) {
             var first = xy(state.winLine[0].r, state.winLine[0].c);
             var lastP = xy(state.winLine[state.winLine.length - 1].r, state.winLine[state.winLine.length - 1].c);
@@ -759,6 +851,8 @@
           }
         }
 
+        // 畫一顆棋子：放射漸層做出立體感，左上亮、右下暗，再加陰影
+        // alpha 是透明度（預覽子用 0.45），scale 是縮放（落子動畫用）
         function drawStone(r, c, color, alpha, scale) {
           var p = xy(r, c);
           var rad = view.cell * 0.46 * scale;
@@ -794,8 +888,11 @@
         }
 
         /* ---------------- 規則 ---------------- */
+        // 座標是否在棋盤內
         function inBoard(r, c) { return r >= 0 && r < N && c >= 0 && c < N; }
 
+        // 勝負判斷：從剛下的這子往四個方向、兩邊延伸數同色子，
+        // 任一方向連滿五子就回傳這五子的座標，否則回傳 null
         function checkWin(r, c, color) {
           for (var i = 0; i < DIRS.length; i++) {
             var dr = DIRS[i][0], dc = DIRS[i][1];
@@ -813,12 +910,18 @@
           return null;
         }
 
+        // 現在是不是真人玩家的回合（雙人模式永遠是，人機模式看執棋）
         function isHumanTurn() {
           return state.mode === "pvp" || state.turn === state.humanSide;
         }
+        // 顏色代號轉中文名稱
         function colorName(color) { return color === BLACK ? "黑棋" : "白棋"; }
+        // 座標轉棋譜寫法：行用 A～O、列用 15～1（下往上數），例如 H8
         function notation(r, c) { return COLS[c] + (N - r); }
 
+        // 落子主流程，玩家與電腦都走這裡：
+        // 檢查合法 → 放子播聲 → 判勝負／和棋 → 偵測活三死四 →
+        // 換邊 → 更新畫面與動畫。成功回傳 true，非法回傳 false。
         function place(r, c) {
           if (state.over || state.board[r][c] !== EMPTY) return false;
           var color = state.turn;
@@ -828,6 +931,7 @@
           state.hover = null;
           playPlace(color);
 
+          // 先判勝負，再判棋盤下滿的和棋，最後才偵測活三／死四
           var line = checkWin(r, c, color);
           if (line) {
             state.over = true;
@@ -861,6 +965,8 @@
           return true;
         }
 
+        // 落子動畫迴圈：用 requestAnimationFrame 逐格重畫，
+        // 有棋形提示時畫久一點（閃爍圈示），否則只畫波紋的長度
         function animateStone() {
           if (reduceMotion) { draw(); return; }
           var token = ++state.animToken;
@@ -878,6 +984,7 @@
         // 用功能定義判斷，不靠死背圖形，跳活三、邊線、被擋都算得準：
         // 死四（沖四）= 只剩一個空點能連五；活四 = 兩個空點都能連五；
         // 活三 = 下一手能做成活四的三（含跳活三）。
+        // 某方向上、穿過指定格子的連續同色棋串（兩邊都延伸到斷開為止）
         function segmentThrough(r, c, dr, dc, color) {
           var cells = [{ r: r, c: c }];
           var rr = r + dr, cc = c + dc;
@@ -890,6 +997,7 @@
           }
           return cells;
         }
+        // 棋串是否包含指定格子
         function segIncludes(cells, r, c) {
           for (var i = 0; i < cells.length; i++) {
             if (cells[i].r === r && cells[i].c === c) return true;
@@ -897,6 +1005,8 @@
           return false;
         }
         // 這一方向上，哪些空點下下去能連成五（且連成的五子包含剛下的這子）
+        // 作法是逐一「試下」再復原，不會真的改變棋盤；
+        // alsoR／alsoC 有給時，連成的五子還必須包含那一格（判活三用）
         function winningPoints(r, c, dr, dc, color, alsoR, alsoC) {
           var pts = [];
           for (var off = -4; off <= 4; off++) {
@@ -913,6 +1023,10 @@
           }
           return pts;
         }
+        // 偵測剛下的這手形成了什麼棋形，回傳種類、中文名稱、說明、
+        // 要圈的棋子與關鍵空點；什麼都沒形成回傳 null。
+        // 四個方向分別判斷，再依威脅大小排序：
+        // 活四 ＞ 死四活三 ＞ 雙死四 ＞ 死四 ＞ 雙活三 ＞ 活三
         function detectThreats(r, c, color) {
           var dirs = [];
           for (var i = 0; i < DIRS.length; i++) {
@@ -959,6 +1073,7 @@
           }
           if (!dirs.length) return null;
 
+          // 統計各方向棋形，並把要圈的棋子／空點去重後收集起來
           var counts = { liveFour: 0, deadFour: 0, liveThree: 0 };
           var marks = [], points = [], seenMark = {}, seenPoint = {};
           dirs.forEach(function (d) {
@@ -979,6 +1094,7 @@
             });
           });
 
+          // 依組合決定提示名稱與說明文字（kind 是音效與顏色用的代號）
           var kind, label, sub;
           if (counts.liveFour >= 1) {
             kind = "liveFour"; label = "活四";
@@ -1005,6 +1121,7 @@
           };
         }
 
+        // 顯示棋盤上方的提示牌，約 1.9 秒後自動消失
         function showThreatToast(threat) {
           threatTitle.textContent = colorName(threat.color) + " " + threat.label + "！";
           threatSub.textContent = threat.sub;
@@ -1018,6 +1135,7 @@
             threatToast.classList.remove("show");
           }, 1900);
         }
+        // 清除棋形提示（圈示、提示牌、計時器一起清）
         function clearThreat() {
           state.lastThreat = null;
           state.threatMarks = [];
@@ -1026,8 +1144,15 @@
           threatToast.classList.remove("show");
         }
 
-        /* ---------------- AI ---------------- */
+        /* ---------------- 電腦 AI ----------------
+           原理：替每個候選空點打分數，分數高就下那裡。
+           分數 = 進攻分（自己下這裡能形成多強的棋形）
+                + 防守分（對手下這裡會多強，所以要先擋）× 權重。
+           難度差別在防守權重與隨機擾動：簡單防守弱又常亂下，
+           困難防守積極、幾乎都下最佳點。 */
         // 棋型評分：把某方向 9 格轉成字串（1=自己 2=對手 0=空 x=邊界）比對
+        // 棋型分數表，由強到弱排列，比對時先中先贏：
+        // 連五 ＞ 活四 ＞ 死四（沖四）＞ 活三 ＞ 跳活三 ＞ 死三 ＞ 活二…
         var PATTERNS = [
           ["11111", 1000000],
           ["011110", 120000],
@@ -1045,6 +1170,8 @@
           ["110", 12], ["011", 12]
         ];
 
+        // 單一方向評分：以候選點為中心取 9 格轉成字串再比對棋型表
+        // （1=自己、2=對手、0=空、x=棋盤邊界），回傳該方向分數
         function lineScore(r, c, dr, dc, me) {
           var s = "";
           for (var i = -4; i <= 4; i++) {
@@ -1060,6 +1187,8 @@
           return 1;
         }
 
+        // 一個點的總分：四個方向加總；兩個方向同時成威脅
+        // （雙活三、死四活三等）再加一大筆，因為對方擋不完
         function pointScore(r, c, me) {
           var total = 0, threats = 0;
           for (var i = 0; i < DIRS.length; i++) {
@@ -1071,6 +1200,7 @@
           return total;
         }
 
+        // 電腦選點：空棋盤先下天元，之後只考慮已有棋子附近的空點
         function aiChoose() {
           var me = state.turn;
           var opp = me === BLACK ? WHITE : BLACK;
@@ -1090,6 +1220,7 @@
             }
           });
 
+          // 依難度決定防守權重與隨機擾動大小（jitter 越大越容易下錯）
           var defenseWeight = state.difficulty === "easy" ? 0.45
                             : state.difficulty === "hard" ? 1.02 : 0.9;
           var jitter = state.difficulty === "easy" ? 2600
@@ -1117,6 +1248,8 @@
           return scored[0];
         }
 
+        // 輪到電腦時呼叫：先顯示「電腦思考中」，停頓一下再落子，
+        // 停頓是刻意的，馬上下會讓人看不清玩家剛下在哪
         function maybeAiMove() {
           if (state.mode !== "ai" || state.over || isHumanTurn()) return;
           state.aiThinking = true;
@@ -1136,6 +1269,9 @@
         // 落子按下 = 木質敲擊聲、按鈕 = 輕脆滴聲、
         // 活三 = 上揚提示音、死四 = 低沉警示音、活四 / 獲勝 = 凱旋琶音。
         var audioCtx = null, masterGain = null, noiseBuffer = null;
+        // 建立／喚醒音訊環境。瀏覽器規定必須在使用者操作後才能出聲，
+        // 所以第一次點按時才建立；音效關閉時直接回傳 null，全部靜音。
+        // 中間加壓縮器，避免多個聲音疊加時爆音。
         function ensureAudio() {
           if (!state.sound) return null;
           try {
@@ -1152,6 +1288,9 @@
             return audioCtx;
           } catch (e) { return null; }
         }
+        // 播一個合成音：freq 音高（Hz）、delay 延遲秒數、dur 長度、
+        // type 波形、peak 音量、endFreq 結尾音高（做滑音用，可省略）
+        // 音量先快速升起再慢慢衰減，聽起來像敲擊而不是電子嗶聲
         function tone(freq, delay, dur, type, peak, endFreq) {
           var ac = ensureAudio();
           if (!ac) return;
@@ -1170,6 +1309,7 @@
             osc.stop(t + dur + 0.02);
           } catch (e) { /* 音效失敗不影響對局 */ }
         }
+        // 木質敲擊聲：低音體（棋子落在木棋盤）加一小段噪音脆響
         function knock(delay, baseFreq, peak) {
           var ac = ensureAudio();
           if (!ac) return;
@@ -1202,14 +1342,16 @@
         function playPlace(color, delay) {
           knock(delay || 0, color === BLACK ? 228 : 292, color === BLACK ? 0.5 : 0.42);
         }
-        // 按鈕按下的聲音
+        // 按鈕按下的聲音：短促輕脆的滴聲，音高微微下滑
         function playPress() {
           tone(1150, 0, 0.055, "sine", 0.09, 760);
         }
-        // 點到不能下的地方
+        // 點到不能下的地方：低沉下滑音，表示「這裡不行」
         function playInvalid() {
           tone(165, 0, 0.13, "triangle", 0.15, 108);
         }
+        // 棋形提示音，依種類分：活三上揚、死四警示、活四凱旋琶音
+        // 預設延遲 0.17 秒，讓落子聲先響完再接提示音
         function playThreat(kind, delay) {
           var d = delay === undefined ? 0.17 : delay;
           if (kind === "liveThree") {
@@ -1232,25 +1374,28 @@
             });
           }
         }
+        // 獲勝音效：敲擊後接上揚琶音
         function playWin() {
           knock(0.14, 196, 0.3);
           [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) {
             tone(f, 0.16 + i * 0.12, 0.45, "triangle", 0.24);
           });
         }
+        // 和棋音效：兩個平穩的音，不分高下
         function playDraw() {
           tone(440, 0.16, 0.3, "triangle", 0.18);
           tone(415.3, 0.42, 0.42, "triangle", 0.18);
         }
 
-        /* ---------------- UI ---------------- */
+        /* ---------------- 畫面更新 ---------------- */
+        // 把 state 同步到畫面：戰績、狀態列、獲勝橫幅、悔棋按鈕、棋譜
         function updateUI() {
           document.getElementById("score-black").textContent = state.score.black;
           document.getElementById("score-white").textContent = state.score.white;
           document.getElementById("score-draw").textContent = state.score.draw;
 
-          var moves = state.history.length;
-          if (state.over) {
+          var moves = state.history.length; // 已下手數
+          if (state.over) { // 終局：顯示勝者或和棋，並跳出獲勝橫幅
             if (state.winner === EMPTY) {
               statusMain.textContent = "和棋";
               statusSub.textContent = "棋盤下滿，雙方都沒有連成五子";
@@ -1269,7 +1414,7 @@
               statusStone.className = "mini-stone " + (state.winner === BLACK ? "black" : "white");
             }
             winBanner.classList.add("show");
-          } else {
+          } else { // 對局中：依模式與回合顯示提示文字
             winBanner.classList.remove("show");
             statusStone.className = "mini-stone " + (state.turn === BLACK ? "black" : "white");
             if (state.aiThinking) {
@@ -1289,8 +1434,10 @@
             }
           }
 
+          // 還沒落子或電腦思考中，不能悔棋
           btnUndo.disabled = moves === 0 || state.aiThinking;
 
+          // 棋譜：黑白配成一回合一列，例如「1. 黑 H8／白 G7」
           if (moves === 0) {
             recordList.innerHTML = "<li class=\"empty\">尚未落子</li>";
           } else {
@@ -1305,6 +1452,8 @@
           }
         }
 
+        // 開新局：清空棋盤與紀錄，黑棋先行；戰績保留不清零。
+        // 若玩家執白，開局就先請電腦下第一手。
         function newGame() {
           state.board = [];
           for (var r = 0; r < N; r++) {
@@ -1326,6 +1475,7 @@
           maybeAiMove();
         }
 
+        // 悔棋：把最後幾手從棋盤與紀錄移除，回到該下的回合
         function undo() {
           if (state.aiThinking || state.history.length === 0) return;
           // 人機模式一次退兩手（電腦 + 你），回到你的回合
@@ -1351,6 +1501,8 @@
         }
 
         /* ---------------- 設定切換 ---------------- */
+        // 綁定一組分段選擇器：點哪個就把哪個標成選中，
+        // 再把它的 data-value 交給 onPick 處理；點已選中的不做事
         function bindSegmented(id, onPick) {
           var el = document.getElementById(id);
           el.addEventListener("click", function (ev) {
@@ -1364,6 +1516,7 @@
           });
         }
 
+        // 雙人模式不需要電腦強度與執棋選擇，把這兩組設定停用變灰
         function syncSettingAvailability() {
           var ai = state.mode === "ai";
           ["field-difficulty", "field-side"].forEach(function (id) {
@@ -1375,6 +1528,7 @@
           });
         }
 
+        // 切換任何設定都直接開新局，避免舊局狀態跟新設定對不起來
         bindSegmented("seg-mode", function (v) {
           state.mode = v;
           syncSettingAvailability();
@@ -1389,10 +1543,12 @@
           newGame();
         });
 
+        // 重新開始與獲勝橫幅的「再來一局」做同一件事
         document.getElementById("btn-restart").addEventListener("click", newGame);
         document.getElementById("btn-again").addEventListener("click", newGame);
         btnUndo.addEventListener("click", undo);
 
+        // 音效開關：同步按鈕文字、喇叭波紋圖示與 state
         var btnSound = document.getElementById("btn-sound");
         function setSound(on) {
           state.sound = on;
@@ -1430,6 +1586,7 @@
         document.addEventListener("keydown", unlockAudio);
 
         /* ---------------- 落子輸入 ---------------- */
+        // 把滑鼠／手指的螢幕座標換算成畫布內部座標（畫布可能被縮放）
         function pointerPos(ev) {
           var rect = canvas.getBoundingClientRect();
           return {
@@ -1437,6 +1594,7 @@
             y: (ev.clientY - rect.top) * (view.size / rect.height)
           };
         }
+        // 滑鼠移動：更新懸停預覽子與游標形狀（觸控不做預覽）
         canvas.addEventListener("pointermove", function (ev) {
           if (ev.pointerType !== "mouse") return;
           state.cursorVisible = false;
@@ -1449,10 +1607,13 @@
             state.board[cellPos.r][cellPos.c] === EMPTY ? "pointer" : "default";
           if (changed) draw();
         });
+        // 滑鼠離開棋盤：清掉預覽子
         canvas.addEventListener("pointerleave", function () {
           state.hover = null;
           draw();
         });
+        // 點按棋盤落子：位置不合法（已結束、電腦回合、已有子）
+        // 就播錯誤音；合法就落子，之後輪到電腦的話請它下
         canvas.addEventListener("pointerdown", function (ev) {
           ev.preventDefault();
           var pos = pointerPos(ev);
@@ -1467,6 +1628,7 @@
           if (place(cellPos.r, cellPos.c)) maybeAiMove();
         });
 
+        // 鍵盤操作：方向鍵移動游標，Enter 或空白鍵落子
         wrap.addEventListener("keydown", function (ev) {
           var key = ev.key;
           var handled = true;
@@ -1488,17 +1650,20 @@
             draw();
           }
         });
+        // 棋盤失去焦點時藏起鍵盤游標
         wrap.addEventListener("blur", function () {
           state.cursorVisible = false;
           draw();
         });
 
+        // 棋盤大小改變時自動重算並重畫；舊瀏覽器改監聽視窗縮放
         if ("ResizeObserver" in window) {
           new ResizeObserver(resize).observe(wrap);
         } else {
           window.addEventListener("resize", resize);
         }
 
+        /* ---------- 啟動：同步設定狀態、開第一局、量好棋盤尺寸 ---------- */
         syncSettingAvailability();
         newGame();
         resize();
