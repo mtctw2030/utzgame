@@ -1,0 +1,37 @@
+# 五子棋 Flutter 專案設定
+name: utz_gomoku
+description: "五子棋：人機／雙人對戰，活三死四提示。完全離線，不收集資料。"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.0
+  flutter: ">=3.24.0"
+
+# 只用 Flutter 內建套件，不加第三方依賴
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  msix: ^3.16.8
+
+flutter:
+  uses-material-design: true
+
+# Microsoft Store MSIX 打包設定（msix 套件）
+# identity_name 與 publisher_display_name 必須從 Partner Center 保留 App 名稱後複製，
+# 下面的待填值在註冊完成前不能正式送審。
+
+msix_config:
+  display_name: 五子棋
+  publisher_display_name: 待填_從PartnerCenter複製
+  identity_name: 待填_從PartnerCenter複製
+  msix_version: 1.0.0.0
+  logo_path: assets/logo.png
+  # 完全離線，不需要網路等 capabilities
+  capabilities: ''
+  # Store 會重新簽章，上架版不需要自有憑證
+  store: true

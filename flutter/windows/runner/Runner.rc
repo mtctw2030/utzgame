@@ -1,0 +1,4 @@
+// Windows 資源檔：程式圖示與版本資訊
+// 注意：app_icon.ico 需為真正的 .ico 檔，請用官方模板產生或自行轉換後放入 resources/
+#include "resource.h"
+IDI_APP_ICON ICON "resources\\app_icon.ico"

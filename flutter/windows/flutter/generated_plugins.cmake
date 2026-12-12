@@ -1,0 +1,3 @@
+# 外掛清單（CMake）：本專案無第三方外掛，清單為空
+list(APPEND FLUTTER_PLUGIN_LIST)
+list(APPEND FLUTTER_FFI_PLUGIN_LIST)

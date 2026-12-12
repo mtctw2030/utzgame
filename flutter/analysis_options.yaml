@@ -1,0 +1,10 @@
+# Dart 靜態分析設定（不依賴 flutter_lints 套件，維持零第三方依賴）
+analyzer:
+  language:
+    strict-casts: true
+    strict-raw-types: true
+linter:
+  rules:
+    - prefer_const_constructors
+    - prefer_final_locals
+    - avoid_print
