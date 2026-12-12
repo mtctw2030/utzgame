@@ -1,0 +1,53 @@
+# GitHub Actions：在雲端 Windows 編譯 Flutter Windows 版並打包 MSIX
+# 使用方式：把本專案推上 GitHub 後，到 Actions 頁面手動執行，或 push 到 main 自動執行
+name: Build Windows MSIX
+
+on:
+  workflow_dispatch:   # 手動觸發
+  push:
+    branches: [main]
+    paths: ['flutter/**', '.github/workflows/build-windows-msix.yml']
+
+jobs:
+  build:
+    runs-on: windows-latest   # 雲端 Windows，不需自有 Windows 電腦
+    defaults:
+      run:
+        working-directory: flutter   # Flutter 專案在 flutter/ 子資料夾
+    steps:
+      - name: 取出程式碼
+        uses: actions/checkout@v4
+
+      - name: 安裝 Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: 啟用 Windows 桌面支援
+        run: flutter config --enable-windows-desktop
+
+      - name: 產生官方 windows 平台檔（覆蓋手工模板）
+        run: flutter create --platforms=windows .
+
+      - name: 下載套件
+        run: flutter pub get
+
+      - name: 編譯 Windows release 版
+        run: flutter build windows --release
+
+      - name: 打包 MSIX（Microsoft Store 格式，identity 待填時可能失敗，不影響測試包）
+        run: dart run msix:create
+        continue-on-error: true
+
+      - name: 壓縮 Windows 測試包（朋友解壓後直接執行 exe）
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath utz-gomoku-windows-test.zip
+
+      - name: 上傳 MSIX 產出檔供下載
+        uses: actions/upload-artifact@v4
+        with:
+          name: utz-gomoku-windows
+          path: |
+            flutter/utz-gomoku-windows-test.zip
+            flutter/build/windows/x64/runner/Release/*.msix
+          if-no-files-found: ignore
