@@ -22,6 +22,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: false
 
       - name: 啟用 Windows 桌面支援
         run: flutter config --enable-windows-desktop
