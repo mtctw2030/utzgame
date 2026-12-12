@@ -18,11 +18,11 @@ jobs:
       - name: 取出程式碼
         uses: actions/checkout@v4
 
-      - name: 安裝 Flutter stable
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: false
+      - name: 安裝 Flutter stable（官方 git clone 方式）
+        shell: pwsh
+        run: |
+          git clone --depth 1 -b stable https://github.com/flutter/flutter.git C:\flutter
+          echo "C:\flutter\bin" >> $env:GITHUB_PATH
 
       - name: 啟用 Windows 桌面支援
         run: flutter config --enable-windows-desktop
