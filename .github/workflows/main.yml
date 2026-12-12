@@ -27,8 +27,11 @@ jobs:
       - name: 啟用 Windows 桌面支援
         run: flutter config --enable-windows-desktop
 
-      - name: 產生官方 windows 平台檔（覆蓋手工模板）
-        run: flutter create --platforms=windows .
+      - name: 產生官方 windows 平台檔 (先刪手工模板）
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force windows -ErrorAction SilentlyContinue
+          flutter create --platforms=windows .
 
       - name: 下載套件
         run: flutter pub get
