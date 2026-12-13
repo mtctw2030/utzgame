@@ -30,7 +30,7 @@ msix_config:
   publisher_display_name: 梅問題
   identity_name: F0F6D0C6.Gomoku
   publisher: CN=F6CC2462-F137-48ED-AA20-F5A30E3D8BA1
-  msix_version: 1.0.0.0
+  msix_version: 1.0.1.0
   # 完全離線，不需要網路等 capabilities
   capabilities: ''
   # Store 會重新簽章，上架版不需要自有憑證
