@@ -36,6 +36,10 @@ jobs:
       - name: 下載套件
         run: flutter pub get
 
+      - name: 換上五子棋圖示
+        run: |
+          Copy-Item assets\app_icon.ico windows\runner\resources\app_icon.ico -Force
+          
       - name: 編譯 Windows release 版
         run: flutter build windows --release
 
