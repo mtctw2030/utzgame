@@ -26,9 +26,10 @@ flutter:
 # 下面的待填值在註冊完成前不能正式送審。
 
 msix_config:
-  display_name: 五子棋
-  publisher_display_name: 待填_從PartnerCenter複製
-  identity_name: 待填_從PartnerCenter複製
+  display_name: 五子棋 Gomoku
+  publisher_display_name: 梅問題
+  identity_name: F0F6D0C6.Gomoku
+  publisher: CN=F6CC2462-F137-48ED-AA20-F5A30E3D8BA1
   msix_version: 1.0.0.0
   logo_path: assets/logo.png
   # 完全離線，不需要網路等 capabilities
