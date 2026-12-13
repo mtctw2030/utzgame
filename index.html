@@ -439,6 +439,17 @@
         position: absolute; width: 1px; height: 1px;
         clip-path: inset(50%); overflow: hidden; white-space: nowrap;
       }
+
+      /* 手機浮動按鈕與底部面板：桌機隱藏按鈕，面板照常在右側 */
+      .fab { display: none; }
+      .mobile-status { display: none; }
+      @media (max-width: 860px) {
+        .board-card { max-width: min(100%, calc(100dvh - 260px)); }
+        .mobile-status { display: flex; align-items: center; gap: 8px; justify-content: center; font-weight: 700; font-size: 16px; margin: 2px 0 10px; }
+        .fab { display: grid; place-items: center; position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: 60px; height: 60px; border-radius: 50%; border: none; background: var(--accent, #b93a26); color: #fff; font-size: 26px; box-shadow: 0 8px 24px rgba(0,0,0,.35); z-index: 60; }
+        .panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 78dvh; overflow-y: auto; z-index: 55; transform: translateY(105%); transition: transform .3s ease; border-radius: 20px 20px 0 0; box-shadow: 0 -12px 40px rgba(0,0,0,.3); padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+        .panel.open { transform: none; }
+      }
     </style>
   </head>
   <body>
@@ -461,6 +472,7 @@
         </div>
       </header>
 
+      <div class="mobile-status" id="mobile-status" aria-live="polite"></div>
       <!-- 主版面：左邊棋盤、右邊控制面板 -->
       <div class="layout">
         <!-- 棋盤區：畫布負責繪圖，提示牌與獲勝橫幅疊在畫布上 -->
@@ -1681,6 +1693,26 @@
         syncSettingAvailability();
         newGame();
         resize();
+      })();
+    </script>
+    <button type="button" class="fab" id="fab-panel" aria-label="開啟或關閉控制面板" aria-expanded="false">⚙</button>
+    <script>
+      /* 手機浮動按鈕：按下開關底部控制面板；狀態列同步顯示在棋盤上方 */
+      (function () {
+        var fab = document.getElementById("fab-panel");
+        var panel = document.querySelector(".panel");
+        var ms = document.getElementById("mobile-status");
+        var sm = document.getElementById("status-main");
+        var ss = document.getElementById("status-sub");
+        function sync() { if (ms && sm) ms.textContent = sm.textContent + (ss ? " · " + ss.textContent : ""); }
+        sync();
+        if (sm) new MutationObserver(sync).observe(sm, { childList: true, characterData: true, subtree: true });
+        if (ss) new MutationObserver(sync).observe(ss, { childList: true, characterData: true, subtree: true });
+        fab.addEventListener("click", function () {
+          var open = panel.classList.toggle("open");
+          fab.setAttribute("aria-expanded", open ? "true" : "false");
+          fab.textContent = open ? "✕" : "⚙";
+        });
       })();
     </script>
   </body>
