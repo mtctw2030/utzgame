@@ -33,7 +33,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>五子棋原型</title>
+    <title>五子棋 Gomoku</title>
     <!-- 字型：思源黑體用於內文與按鈕，思源宋體用於標題與提示牌 -->
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -140,6 +140,26 @@
         line-height: 1.1;
       }
       .subtitle { margin: 4px 0 0; color: var(--ink-soft); font-size: 14px; }
+      /* 頁首右側：語言切換在上、戰績在下，手機上也看得到切換鈕 */
+      .header-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+      /* 語言切換：中文／English 兩顆按鈕，朱紅邊框讓它明顯好找 */
+      .lang-switch {
+        display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+        background: var(--surface); border: 2px solid var(--accent);
+        border-radius: 999px; padding: 3px; gap: 3px;
+      }
+      .lang-switch button {
+        border: 0; background: transparent; color: var(--ink-soft);
+        border-radius: 999px; padding: 6px 18px; font-weight: 700;
+        font-size: 15px; min-height: 2.5rem; white-space: nowrap;
+      }
+      .lang-switch button[aria-pressed="true"] {
+        background: var(--accent); color: var(--accent-ink);
+      }
+      /* 英文版：標題字距收窄、印章字變小、分段按鈕字體略縮避免擠爆 */
+      html[lang="en"] h1 { letter-spacing: 0.02em; }
+      html[lang="en"] .seal { font-size: 11px; letter-spacing: 0.02em; }
+      html[lang="en"] .segmented button { font-size: 14px; }
       /* 右上角戰績：黑勝／白勝／和棋三個小膠囊 */
       .scoreboard {
         display: flex;
@@ -274,7 +294,7 @@
         font-weight: 900; font-size: clamp(19px, 4.5vw, 25px);
         letter-spacing: .1em; line-height: 1.25; white-space: nowrap;
       }
-      .threat-toast .threat-sub { font-size: 12.5px; color: #c4d2c6; white-space: nowrap; }
+      .threat-toast .threat-sub { font-size: 12.5px; color: #c4d2c6; }
       @media (prefers-reduced-motion: reduce) {
         .threat-toast { transition: none; }
       }
@@ -458,17 +478,24 @@
       <!-- 頁首：印章、標題、副標題與戰績 -->
       <header>
         <div class="title-block">
-          <div class="seal" aria-hidden="true">五子<br />棋</div>
+          <div class="seal" id="seal" aria-hidden="true">五子<br />棋</div>
           <div>
-            <h1>五子棋</h1>
-            <p class="subtitle">先連成五子者勝 · 人機與雙人對戰</p>
+            <h1 data-i18n="title">五子棋</h1>
+            <p class="subtitle" data-i18n="subtitle">先連成五子者勝 · 人機與雙人對戰</p>
           </div>
         </div>
-        <!-- 戰績數字由程式即時更新，id 是程式抓取用的名字 -->
-        <div class="scoreboard" aria-label="戰績">
-          <span class="score-chip"><span class="mini-stone black" aria-hidden="true"></span>黑勝 <b id="score-black">0</b></span>
-          <span class="score-chip"><span class="mini-stone white" aria-hidden="true"></span>白勝 <b id="score-white">0</b></span>
-          <span class="score-chip"><span class="mini-stone draw" aria-hidden="true"></span>和棋 <b id="score-draw">0</b></span>
+        <div class="header-side">
+          <!-- 語言切換：預設中文，按 English 切成英文介面（投稿規則要求有英文選項） -->
+          <div class="lang-switch" role="group" aria-label="語言 / Language" id="seg-lang">
+            <button type="button" data-value="zh" aria-pressed="true">中文</button>
+            <button type="button" data-value="en" aria-pressed="false">English</button>
+          </div>
+          <!-- 戰績數字由程式即時更新，id 是程式抓取用的名字 -->
+          <div class="scoreboard" data-i18n-aria="scoreboard" aria-label="戰績">
+            <span class="score-chip"><span class="mini-stone black" aria-hidden="true"></span><span data-i18n="blackWins">黑勝</span> <b id="score-black">0</b></span>
+            <span class="score-chip"><span class="mini-stone white" aria-hidden="true"></span><span data-i18n="whiteWins">白勝</span> <b id="score-white">0</b></span>
+            <span class="score-chip"><span class="mini-stone draw" aria-hidden="true"></span><span data-i18n="draws">和棋</span> <b id="score-draw">0</b></span>
+          </div>
         </div>
       </header>
 
@@ -476,8 +503,8 @@
       <!-- 主版面：左邊棋盤、右邊控制面板 -->
       <div class="layout">
         <!-- 棋盤區：畫布負責繪圖，提示牌與獲勝橫幅疊在畫布上 -->
-        <section class="board-card" aria-label="棋盤">
-          <div class="board-wrap" id="board-wrap" tabindex="0"
+        <section class="board-card" data-i18n-aria="board" aria-label="棋盤">
+          <div class="board-wrap" id="board-wrap" tabindex="0" data-i18n-aria="boardWrap"
                aria-label="15 路五子棋棋盤。點按交叉點落子；也可以用方向鍵移動游標、Enter 落子。">
             <!-- 棋盤畫布：格線、星位、座標、棋子、圈示都畫在這裡 -->
             <canvas id="board"></canvas>
@@ -492,13 +519,13 @@
                 <div class="win-text" id="win-text">黑棋獲勝</div>
                 <div class="win-sub" id="win-sub"></div>
               </div>
-              <button type="button" class="btn-again" id="btn-again">再來一局</button>
+              <button type="button" class="btn-again" id="btn-again" data-i18n="playAgain">再來一局</button>
             </div>
           </div>
         </section>
 
         <!-- 控制面板：狀態、模式設定、操作按鈕、試聽、規則、棋譜 -->
-        <aside class="panel" aria-label="對局設定">
+        <aside class="panel" data-i18n-aria="panel" aria-label="對局設定">
           <!-- 狀態列：小棋子表示目前回合，文字說明第幾手 -->
           <div class="status">
             <span class="mini-stone black" id="status-stone" aria-hidden="true"></span>
@@ -510,29 +537,29 @@
 
           <!-- 對戰模式：data-value 是程式內部代號，ai=人機、pvp=雙人 -->
           <div class="field">
-            <span class="field-label" id="label-mode">對戰模式</span>
+            <span class="field-label" id="label-mode" data-i18n="mode">對戰模式</span>
             <div class="segmented" role="group" aria-labelledby="label-mode" id="seg-mode">
-              <button type="button" data-value="ai" aria-pressed="true">人機對戰</button>
-              <button type="button" data-value="pvp" aria-pressed="false">雙人對戰</button>
+              <button type="button" data-value="ai" aria-pressed="true" data-i18n="modeAi">人機對戰</button>
+              <button type="button" data-value="pvp" aria-pressed="false" data-i18n="modePvp">雙人對戰</button>
             </div>
           </div>
 
           <!-- 電腦強度：easy=簡單、normal=普通、hard=困難；雙人模式時停用 -->
           <div class="field" id="field-difficulty">
-            <span class="field-label" id="label-difficulty">電腦強度</span>
+            <span class="field-label" id="label-difficulty" data-i18n="difficulty">電腦強度</span>
             <div class="segmented" role="group" aria-labelledby="label-difficulty" id="seg-difficulty">
-              <button type="button" data-value="easy" aria-pressed="false">簡單</button>
-              <button type="button" data-value="normal" aria-pressed="true">普通</button>
-              <button type="button" data-value="hard" aria-pressed="false">困難</button>
+              <button type="button" data-value="easy" aria-pressed="false" data-i18n="easy">簡單</button>
+              <button type="button" data-value="normal" aria-pressed="true" data-i18n="normal">普通</button>
+              <button type="button" data-value="hard" aria-pressed="false" data-i18n="hard">困難</button>
             </div>
           </div>
 
           <!-- 執棋選擇：black=黑棋先手、white=白棋後手；雙人模式時停用 -->
           <div class="field" id="field-side">
-            <span class="field-label" id="label-side">你執哪一邊</span>
+            <span class="field-label" id="label-side" data-i18n="side">你執哪一邊</span>
             <div class="segmented" role="group" aria-labelledby="label-side" id="seg-side">
-              <button type="button" data-value="black" aria-pressed="true">黑棋先手</button>
-              <button type="button" data-value="white" aria-pressed="false">白棋後手</button>
+              <button type="button" data-value="black" aria-pressed="true" data-i18n="sideBlack">黑棋先手</button>
+              <button type="button" data-value="white" aria-pressed="false" data-i18n="sideWhite">白棋後手</button>
             </div>
           </div>
 
@@ -540,11 +567,11 @@
           <div class="actions">
             <button type="button" class="btn primary" id="btn-restart">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-              重新開始
+              <span data-i18n="restart">重新開始</span>
             </button>
             <button type="button" class="btn" id="btn-undo" disabled>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
-              悔棋
+              <span data-i18n="undo">悔棋</span>
             </button>
             <button type="button" class="btn" id="btn-sound" aria-pressed="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="sound-waves" d="M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg>
@@ -554,21 +581,21 @@
 
           <!-- 音效試聽：data-sound 對應程式裡的音效種類 -->
           <div class="field">
-            <span class="field-label" id="label-sound-legend">音效提示（點按試聽）</span>
+            <span class="field-label" id="label-sound-legend" data-i18n="soundLegend">音效提示（點按試聽）</span>
             <div class="sound-legend" role="group" aria-labelledby="label-sound-legend">
-              <button type="button" data-sound="place">落子按下</button>
-              <button type="button" data-sound="liveThree">活三</button>
-              <button type="button" data-sound="deadFour">死四</button>
+              <button type="button" data-sound="place" data-i18n="soundPlace">落子按下</button>
+              <button type="button" data-sound="liveThree" data-i18n="threat_liveThree">活三</button>
+              <button type="button" data-sound="deadFour" data-i18n="threat_deadFour">死四</button>
             </div>
-            <p class="sound-note">落子、按按鈕都有聲音；形成活三會響上揚提示音、死四會響警示音，棋盤上也會圈出棋形，紅圈是必須擋住的那一點。</p>
+            <p class="sound-note" data-i18n="soundNote">落子、按按鈕都有聲音；形成活三會響上揚提示音、死四會響警示音，棋盤上也會圈出棋形，紅圈是必須擋住的那一點。</p>
           </div>
 
           <!-- 規則與活三、死四的定義 -->
-          <p class="rules"><b>規則：</b>黑棋先行，雙方輪流在交叉點落子，先在橫、直、斜任一方向連成五子者勝。紅點是最後一手，獲勝的五子會連成一線標示。<b>活三</b>是下一步能成活四的三，<b>死四</b>（沖四）是只差一子連五、對方非擋不可的四。</p>
+          <p class="rules" data-i18n-html="rules"><b>規則：</b>黑棋先行，雙方輪流在交叉點落子，先在橫、直、斜任一方向連成五子者勝。紅點是最後一手，獲勝的五子會連成一線標示。<b>活三</b>是下一步能成活四的三，<b>死四</b>（沖四）是只差一子連五、對方非擋不可的四。</p>
 
           <!-- 棋譜：點標題展開，內容由程式依落子順序產生 -->
           <details class="record">
-            <summary>棋譜</summary>
+            <summary data-i18n="record">棋譜</summary>
             <ol class="record-list" id="record-list">
               <li class="empty">尚未落子</li>
             </ol>
@@ -577,6 +604,7 @@
       </div>
     </div>
 
+    <button type="button" class="fab" id="fab-panel" aria-label="開啟或關閉控制面板" aria-expanded="false">⚙</button>
     <script>
       /* ==========================================================
          程式區
@@ -608,6 +636,7 @@
           winLine: null,         // 獲勝的五子座標，畫紅線用
           aiThinking: false,     // 電腦思考中（這段時間玩家不能落子）
           sound: true,           // 音效開關
+          lang: "zh",            // 介面語言："zh" 中文（預設）、"en" English
           score: { black: 0, white: 0, draw: 0 }, // 累計戰績：黑勝、白勝、和棋
           hover: null,           // 滑鼠懸停的交叉點 {r, c}，畫半透明預覽子
           cursor: { r: 7, c: 7 },// 鍵盤游標位置，預設在天元（正中央）
@@ -638,6 +667,127 @@
         var recordList = document.getElementById("record-list");
         // 使用者若在系統設定「減少動態效果」，就關掉落子動畫與波紋
         var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        /* ---------------- 語言切換（中／英） ----------------
+           所有畫面文字集中在 I18N 字典，key 是文字代號；
+           靜態文字在 HTML 上標 data-i18n（純文字）、data-i18n-html
+           （含粗體標籤）或 data-i18n-aria（無障礙標籤），
+           動態訊息（狀態列、棋形提示等）用 t() 取字並代入 {變數}。
+           預設中文；切換只換文字、不重開局，選擇會記在瀏覽器裡。 */
+        var I18N = {
+          zh: {
+            pageTitle: "五子棋 Gomoku", seal: "五子<br />棋",
+            title: "五子棋", subtitle: "先連成五子者勝 · 人機與雙人對戰",
+            scoreboard: "戰績", blackWins: "黑勝", whiteWins: "白勝", draws: "和棋",
+            board: "棋盤",
+            boardWrap: "15 路五子棋棋盤。點按交叉點落子；也可以用方向鍵移動游標、Enter 落子。",
+            panel: "對局設定", playAgain: "再來一局",
+            mode: "對戰模式", modeAi: "人機對戰", modePvp: "雙人對戰",
+            difficulty: "電腦強度", easy: "簡單", normal: "普通", hard: "困難",
+            side: "你執哪一邊", sideBlack: "黑棋先手", sideWhite: "白棋後手",
+            restart: "重新開始", undo: "悔棋",
+            soundOn: "音效開", soundOff: "音效關",
+            soundLegend: "音效提示（點按試聽）", soundPlace: "落子按下",
+            soundNote: "落子、按按鈕都有聲音；形成活三會響上揚提示音、死四會響警示音，棋盤上也會圈出棋形，紅圈是必須擋住的那一點。",
+            rules: "<b>規則：</b>黑棋先行，雙方輪流在交叉點落子，先在橫、直、斜任一方向連成五子者勝。紅點是最後一手，獲勝的五子會連成一線標示。<b>活三</b>是下一步能成活四的三，<b>死四</b>（沖四）是只差一子連五、對方非擋不可的四。",
+            record: "棋譜", recordEmpty: "尚未落子",
+            fabLabel: "開啟或關閉控制面板",
+            black: "黑棋", white: "白棋", blackShort: "黑", whiteShort: "白",
+            draw: "和棋", drawSub: "棋盤下滿，雙方都沒有連成五子",
+            drawWinSub: "共 {moves} 手，勢均力敵",
+            wins: "{who}獲勝", youWinTag: "，你贏了！", aiWinTag: "，電腦獲勝",
+            winSub: "共 {moves} 手 · 紅線標示連成的五子",
+            winSubLast: "共 {moves} 手 · 最後一手 {pos}",
+            aiThinking: "電腦思考中",
+            moveWho: "第 {n} 手 · {who}",
+            yourTurn: "輪到你了", aiTurn: "輪到電腦",
+            aiStatusSub: "第 {n} 手 · 你執{color}，點交叉點落子",
+            pvpFirst: "{who}先行", pvpMove: "{who}落子",
+            pvpStatusSub: "第 {n} 手 · 雙人輪流點交叉點落子",
+            threatSuffix: " · {who}{label}！",
+            threatTitle: "{who} {label}！",
+            threat_liveFour: "活四", threatSub_liveFour: "兩端都能連五，擋不住了",
+            threat_fourThree: "死四活三", threatSub_fourThree: "四三雙重威脅，很難全擋",
+            threat_doubleDeadFour: "雙死四", threatSub_doubleDeadFour: "兩個方向都只差一子連五",
+            threat_deadFour: "死四", threatSub_deadFour: "再一子就連五，必須擋住紅圈那一點",
+            threat_doubleLiveThree: "雙活三", threatSub_doubleLiveThree: "兩邊都是活三，很難全擋",
+            threat_liveThree: "活三", threatSub_liveThree: "下一步可成活四，要留意"
+          },
+          en: {
+            pageTitle: "Gomoku — Five in a Row", seal: "GO<br />MOKU",
+            title: "Gomoku", subtitle: "First to connect five wins · vs AI or 2 players",
+            scoreboard: "Score", blackWins: "Black", whiteWins: "White", draws: "Draws",
+            board: "Board",
+            boardWrap: "15x15 Gomoku board. Tap an intersection to place a stone, or use arrow keys and Enter.",
+            panel: "Game settings", playAgain: "Play again",
+            mode: "Mode", modeAi: "Play vs AI", modePvp: "2 Players",
+            difficulty: "AI strength", easy: "Easy", normal: "Normal", hard: "Hard",
+            side: "You play", sideBlack: "Black (first)", sideWhite: "White (second)",
+            restart: "Restart", undo: "Undo",
+            soundOn: "Sound on", soundOff: "Sound off",
+            soundLegend: "Sound cues (tap to preview)", soundPlace: "Stone placed",
+            soundNote: "Stones and buttons make sounds. An open three plays a rising cue, a four plays a warning, and the pattern is circled on the board — the red circle is the point you must block.",
+            rules: "<b>Rules:</b> Black goes first. Take turns placing stones on intersections; the first to connect five in a row — horizontally, vertically, or diagonally — wins. The red dot marks the last move, and the winning five are joined by a line. An <b>open three</b> can become an open four next move; a <b>four</b> is one stone away from five and must be blocked.",
+            record: "Moves", recordEmpty: "No moves yet",
+            fabLabel: "Open or close the control panel",
+            black: "Black", white: "White", blackShort: "Black", whiteShort: "White",
+            draw: "Draw", drawSub: "The board is full and nobody connected five",
+            drawWinSub: "{moves} moves — evenly matched",
+            wins: "{who} wins", youWinTag: " — you win!", aiWinTag: " — the AI wins",
+            winSub: "{moves} moves · the red line marks the five",
+            winSubLast: "{moves} moves · last move {pos}",
+            aiThinking: "AI is thinking",
+            moveWho: "Move {n} · {who}",
+            yourTurn: "Your turn", aiTurn: "AI's turn",
+            aiStatusSub: "Move {n} · You play {color} — tap an intersection",
+            pvpFirst: "{who} goes first", pvpMove: "{who} to move",
+            pvpStatusSub: "Move {n} · Take turns tapping an intersection",
+            threatSuffix: " · {who}: {label}!",
+            threatTitle: "{who}: {label}!",
+            threat_liveFour: "Open four", threatSub_liveFour: "Both ends can make five — it cannot be stopped",
+            threat_fourThree: "Four-three", threatSub_fourThree: "A double threat that is hard to block",
+            threat_doubleDeadFour: "Double four", threatSub_doubleDeadFour: "Two lines are each one stone from five",
+            threat_deadFour: "Four", threatSub_deadFour: "One more stone makes five — block the red circle",
+            threat_doubleLiveThree: "Double open three", threatSub_doubleLiveThree: "Open threes on both sides — hard to block both",
+            threat_liveThree: "Open three", threatSub_liveThree: "It can become an open four next move — watch out"
+          }
+        };
+        // 取翻譯文字：t("wins", {who: "黑棋"}) 會把 {who} 代換掉；
+        // 找不到 key 時退回中文，再找不到就顯示 key 本身，方便抓漏譯
+        function t(key, vars) {
+          var text = (I18N[state.lang] && I18N[state.lang][key]) || I18N.zh[key] || key;
+          if (vars) {
+            Object.keys(vars).forEach(function (name) {
+              text = text.split("{" + name + "}").join(vars[name]);
+            });
+          }
+          return text;
+        }
+        // 把目前語言套用到整個畫面：靜態文字、aria 標籤、切換鈕狀態，
+        // 再重跑 updateUI() 與 setSound() 同步動態文字；不動棋局本身
+        function applyLanguage() {
+          document.documentElement.lang = state.lang === "en" ? "en" : "zh-Hant";
+          document.title = t("pageTitle");
+          document.getElementById("seal").innerHTML = t("seal");
+          Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (el) {
+            el.textContent = t(el.getAttribute("data-i18n"));
+          });
+          Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-html]"), function (el) {
+            el.innerHTML = t(el.getAttribute("data-i18n-html"));
+          });
+          Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-aria]"), function (el) {
+            el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria")));
+          });
+          var fab = document.getElementById("fab-panel");
+          if (fab) fab.setAttribute("aria-label", t("fabLabel"));
+          Array.prototype.forEach.call(
+            document.querySelectorAll("#seg-lang button"), function (b) {
+              b.setAttribute("aria-pressed",
+                b.getAttribute("data-value") === state.lang ? "true" : "false");
+            });
+          setSound(state.sound);
+          updateUI();
+        }
 
         /* ---------------- 棋盤幾何 ----------------
            把「第幾列第幾行」換算成畫布上的像素座標，
@@ -930,8 +1080,8 @@
         function isHumanTurn() {
           return state.mode === "pvp" || state.turn === state.humanSide;
         }
-        // 顏色代號轉中文名稱
-        function colorName(color) { return color === BLACK ? "黑棋" : "白棋"; }
+        // 顏色代號轉目前語言的名稱（黑棋／Black）
+        function colorName(color) { return t(color === BLACK ? "black" : "white"); }
         // 座標轉棋譜寫法：行用 A～O、列用 15～1（下往上數），例如 H8
         function notation(r, c) { return COLS[c] + (N - r); }
 
@@ -1110,37 +1260,27 @@
             });
           });
 
-          // 依組合決定提示名稱與說明文字（kind 是音效與顏色用的代號）
-          var kind, label, sub;
-          if (counts.liveFour >= 1) {
-            kind = "liveFour"; label = "活四";
-            sub = "兩端都能連五，擋不住了";
-          } else if (counts.deadFour >= 1 && counts.liveThree >= 1) {
-            kind = "fourThree"; label = "死四活三";
-            sub = "四三雙重威脅，很難全擋";
-          } else if (counts.deadFour >= 2) {
-            kind = "doubleDeadFour"; label = "雙死四";
-            sub = "兩個方向都只差一子連五";
-          } else if (counts.deadFour === 1) {
-            kind = "deadFour"; label = "死四";
-            sub = "再一子就連五，必須擋住紅圈那一點";
-          } else if (counts.liveThree >= 2) {
-            kind = "doubleLiveThree"; label = "雙活三";
-            sub = "兩邊都是活三，很難全擋";
-          } else {
-            kind = "liveThree"; label = "活三";
-            sub = "下一步可成活四，要留意";
-          }
+          // 依組合決定棋形代號 kind（音效、顏色、翻譯 key 都用它），
+          // 顯示文字在 showThreatToast()／updateUI() 用 t() 翻譯，
+          // 這樣中途切換語言，提示文字也會跟著換
+          var kind;
+          if (counts.liveFour >= 1) kind = "liveFour";
+          else if (counts.deadFour >= 1 && counts.liveThree >= 1) kind = "fourThree";
+          else if (counts.deadFour >= 2) kind = "doubleDeadFour";
+          else if (counts.deadFour === 1) kind = "deadFour";
+          else if (counts.liveThree >= 2) kind = "doubleLiveThree";
+          else kind = "liveThree";
           return {
-            kind: kind, label: label, sub: sub, color: color,
+            kind: kind, color: color,
             marks: marks, points: points
           };
         }
 
         // 顯示棋盤上方的提示牌，約 1.9 秒後自動消失
         function showThreatToast(threat) {
-          threatTitle.textContent = colorName(threat.color) + " " + threat.label + "！";
-          threatSub.textContent = threat.sub;
+          threatTitle.textContent = t("threatTitle",
+            { who: colorName(threat.color), label: t("threat_" + threat.kind) });
+          threatSub.textContent = t("threatSub_" + threat.kind);
           threatToast.classList.toggle("dead",
             threat.kind !== "liveThree" && threat.kind !== "doubleLiveThree");
           threatToast.classList.remove("show");
@@ -1413,20 +1553,20 @@
           var moves = state.history.length; // 已下手數
           if (state.over) { // 終局：顯示勝者或和棋，並跳出獲勝橫幅
             if (state.winner === EMPTY) {
-              statusMain.textContent = "和棋";
-              statusSub.textContent = "棋盤下滿，雙方都沒有連成五子";
-              winText.textContent = "和棋";
-              winSub.textContent = "共 " + moves + " 手，勢均力敵";
+              statusMain.textContent = t("draw");
+              statusSub.textContent = t("drawSub");
+              winText.textContent = t("draw");
+              winSub.textContent = t("drawWinSub", { moves: moves });
               statusStone.className = "mini-stone draw";
             } else {
               var who = colorName(state.winner);
               var tag = "";
-              if (state.mode === "ai") tag = state.winner === state.humanSide ? "，你贏了！" : "，電腦獲勝";
-              statusMain.textContent = who + "獲勝" + tag;
-              statusSub.textContent = "共 " + moves + " 手 · 紅線標示連成的五子";
-              winText.textContent = who + "獲勝" + tag;
-              winSub.textContent = "共 " + moves + " 手 · 最後一手 " +
-                notation(state.history[moves - 1].r, state.history[moves - 1].c);
+              if (state.mode === "ai") tag = t(state.winner === state.humanSide ? "youWinTag" : "aiWinTag");
+              statusMain.textContent = t("wins", { who: who }) + tag;
+              statusSub.textContent = t("winSub", { moves: moves });
+              winText.textContent = t("wins", { who: who }) + tag;
+              winSub.textContent = t("winSubLast", { moves: moves,
+                pos: notation(state.history[moves - 1].r, state.history[moves - 1].c) });
               statusStone.className = "mini-stone " + (state.winner === BLACK ? "black" : "white");
             }
             winBanner.classList.add("show");
@@ -1434,19 +1574,22 @@
             winBanner.classList.remove("show");
             statusStone.className = "mini-stone " + (state.turn === BLACK ? "black" : "white");
             if (state.aiThinking) {
-              statusMain.innerHTML = "電腦思考中<span class=\"thinking-dots\"></span>";
-              statusSub.textContent = "第 " + (moves + 1) + " 手 · " + colorName(state.turn);
+              statusMain.innerHTML = t("aiThinking") + "<span class=\"thinking-dots\"></span>";
+              statusSub.textContent = t("moveWho", { n: moves + 1, who: colorName(state.turn) });
             } else if (state.mode === "ai") {
-              statusMain.textContent = isHumanTurn() ? "輪到你了" : "輪到電腦";
-              statusSub.textContent = "第 " + (moves + 1) + " 手 · 你執" +
-                (state.humanSide === BLACK ? "黑" : "白") + "，點交叉點落子";
+              statusMain.textContent = t(isHumanTurn() ? "yourTurn" : "aiTurn");
+              statusSub.textContent = t("aiStatusSub", { n: moves + 1,
+                color: t(state.humanSide === BLACK ? "blackShort" : "whiteShort") });
             } else {
-              statusMain.textContent = colorName(state.turn) + (moves === 0 ? "先行" : "落子");
-              statusSub.textContent = "第 " + (moves + 1) + " 手 · 雙人輪流點交叉點落子";
+              statusMain.textContent = t(moves === 0 ? "pvpFirst" : "pvpMove",
+                { who: colorName(state.turn) });
+              statusSub.textContent = t("pvpStatusSub", { n: moves + 1 });
             }
             if (state.lastThreat && !state.aiThinking) {
-              statusSub.textContent += " · " + colorName(state.lastThreat.color) +
-                state.lastThreat.label + "！";
+              statusSub.textContent += t("threatSuffix", {
+                who: colorName(state.lastThreat.color),
+                label: t("threat_" + state.lastThreat.kind)
+              });
             }
           }
 
@@ -1455,13 +1598,13 @@
 
           // 棋譜：黑白配成一回合一列，例如「1. 黑 H8／白 G7」
           if (moves === 0) {
-            recordList.innerHTML = "<li class=\"empty\">尚未落子</li>";
+            recordList.innerHTML = "<li class=\"empty\">" + t("recordEmpty") + "</li>";
           } else {
             var html = "";
             for (var i = 0; i < moves; i += 2) {
               var b = state.history[i], w = state.history[i + 1];
-              html += "<li><b>" + (i / 2 + 1) + ".</b> 黑 " + notation(b.r, b.c) + "</li>";
-              html += "<li>" + (w ? "白 " + notation(w.r, w.c) : "") + "</li>";
+              html += "<li><b>" + (i / 2 + 1) + ".</b> " + t("blackShort") + " " + notation(b.r, b.c) + "</li>";
+              html += "<li>" + (w ? t("whiteShort") + " " + notation(w.r, w.c) : "") + "</li>";
             }
             recordList.innerHTML = html;
             recordList.scrollTop = recordList.scrollHeight;
@@ -1544,7 +1687,14 @@
           });
         }
 
-        // 切換任何設定都直接開新局，避免舊局狀態跟新設定對不起來
+        // 語言切換：只換文字、不開新局，並記住選擇（下次開啟沿用）
+        bindSegmented("seg-lang", function (v) {
+          state.lang = v;
+          try { localStorage.setItem("utzgame-lang", v); } catch (e) { /* 無法儲存就只用這次 */ }
+          applyLanguage();
+        });
+
+        // 切換任何對局設定都直接開新局，避免舊局狀態跟新設定對不起來
         bindSegmented("seg-mode", function (v) {
           state.mode = v;
           syncSettingAvailability();
@@ -1569,7 +1719,7 @@
         function setSound(on) {
           state.sound = on;
           btnSound.setAttribute("aria-pressed", on ? "true" : "false");
-          document.getElementById("sound-label").textContent = on ? "音效開" : "音效關";
+          document.getElementById("sound-label").textContent = t(on ? "soundOn" : "soundOff");
           Array.prototype.forEach.call(btnSound.querySelectorAll(".sound-waves"), function (p) {
             p.style.display = on ? "" : "none";
           });
@@ -1679,13 +1829,17 @@
           window.addEventListener("resize", resize);
         }
 
-        /* ---------- 啟動：同步設定狀態、開第一局、量好棋盤尺寸 ---------- */
+        /* ---------- 啟動：讀語言偏好、同步設定、開第一局、量棋盤 ----------
+           預設中文；之前切過 English 的瀏覽器會沿用上次選擇 */
+        try {
+          if (localStorage.getItem("utzgame-lang") === "en") state.lang = "en";
+        } catch (e) { /* 讀不到就用預設中文 */ }
         syncSettingAvailability();
         newGame();
+        applyLanguage();
         resize();
       })();
     </script>
-    <button type="button" class="fab" id="fab-panel" aria-label="開啟或關閉控制面板" aria-expanded="false">⚙</button>
     <script>
       /* 手機浮動按鈕：按下開關底部控制面板；狀態列同步顯示在棋盤上方 */
       (function () {
